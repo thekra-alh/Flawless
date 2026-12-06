@@ -49,7 +49,7 @@ export class CameraComponent implements OnDestroy {
       const form = new FormData();
       form.append('image', blob, 'photo.jpg');
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 60000);
+      const timer = setTimeout(() => controller.abort(), 120000);
       try {
         const aiRes = await fetch(`${AI_API}/predict`, { method: 'POST', body: form, signal: controller.signal });
         clearTimeout(timer);
@@ -75,7 +75,7 @@ export class CameraComponent implements OnDestroy {
         const form = new FormData();
         form.append('image', file, file.name);
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 60000);
+        const timer = setTimeout(() => controller.abort(), 120000);
         try {
           const aiRes = await fetch(`${AI_API}/predict`, { method: 'POST', body: form, signal: controller.signal });
           clearTimeout(timer);
