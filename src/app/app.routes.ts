@@ -14,5 +14,6 @@ export const routes: Routes = [
   { path: 'camera', component: CameraComponent },
   { path: 'results', component: ResultsComponent },
   { path: 'history', component: HistoryComponent },
+  { path: 'profile', component: ProfileComponent },
   { path: '**', redirectTo: '' }
 ];
