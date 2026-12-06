@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
   templateUrl: './help.html',
   styleUrl: './help.css'
 })
-export class Help {
+export class HelpComponent {
 
   open: number | null = null;
 
