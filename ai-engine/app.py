@@ -60,26 +60,26 @@ def predict():
         idx = int(np.argmax(probs))
         confidence = float(probs[idx])
         if confidence < 0.4:
-            if redness > 15 and r_std > 25:
+            if redness > 8 and r_std > 15:
                 idx = 3
-            elif redness > 10 and r_std > 20:
+            elif redness > 4 and r_std > 12:
                 idx = 2
-            elif redness > 5:
+            elif redness > 2:
                 idx = 1
             else:
                 idx = 0
             confidence = 0.6 + (redness / 100)
     except:
-        if redness > 15 and r_std > 25:
+        if redness > 8 and r_std > 15:
             idx = 3
-        elif redness > 10 and r_std > 20:
+        elif redness > 4 and r_std > 12:
             idx = 2
-        elif redness > 5:
+        elif redness > 2:
             idx = 1
         else:
             idx = 0
         confidence = 0.6 + (redness / 100)
-
+      
     acne_detected = idx > 0
     return jsonify({
         "acneDetected": acne_detected,
