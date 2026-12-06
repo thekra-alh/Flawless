@@ -18,11 +18,8 @@ export class PersonalInfoComponent implements OnInit {
   constructor(private data: SkinDataService) {}
 
   ngOnInit() {
-    const user = this.data.getUser();
-    if (user) {
-      this.name = user.name || ‘’;
-      this.email = user.email || ‘’;
-    }
+    this.name = this.data.userName;
+    this.email = this.data.userEmail;
   }
 
   save() {
