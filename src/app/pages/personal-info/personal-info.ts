@@ -12,8 +12,8 @@ import { SkinDataService } from ‘../../services/skin-data’;
 })
 export class PersonalInfoComponent implements OnInit {
   saved = false;
-  name = ‘’;
-  email = ‘’;
+  name = '';
+  email = '';
 
   constructor(private data: SkinDataService) {}
 
