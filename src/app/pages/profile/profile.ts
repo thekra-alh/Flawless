@@ -9,6 +9,6 @@ import { SkinDataService } from '../../services/skin-data';
   templateUrl: './profile.html',
   styleUrl: './profile.css'
 })
-export class Profile {
+export class ProfileComponent {
   constructor(public data: SkinDataService) {}
 }
