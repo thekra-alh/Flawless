@@ -1,14 +1,14 @@
-import { Component, OnInit } from ‘@angular/core’;
-import { RouterLink } from ‘@angular/router’;
-import { CommonModule } from ‘@angular/common’;
-import { FormsModule } from ‘@angular/forms’;
-import { SkinDataService } from ‘../../services/skin-data’;
+import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { SkinDataService } from '../../services/skin-data';
 
 @Component({
-  selector: ‘app-personal-info’,
+  selector: 'app-personal-info',
   imports: [RouterLink, CommonModule, FormsModule],
-  templateUrl: ‘./personal-info.html’,
-  styleUrl: ‘./personal-info.css’
+  templateUrl: './personal-info.html',
+  styleUrl: './personal-info.css'
 })
 export class PersonalInfoComponent implements OnInit {
   saved = false;
