@@ -4,6 +4,7 @@ import { AuthComponent } from './pages/auth/auth';
 import { SurveyComponent } from './pages/survey/survey';
 import { CameraComponent } from './pages/camera/camera';
 import { ResultsComponent } from './pages/results/results';
+import { HistoryComponent } from './pages/history/history';
 
 export const routes: Routes = [
   { path: '', component: LandingComponent },
@@ -11,6 +12,6 @@ export const routes: Routes = [
   { path: 'survey', component: SurveyComponent },
   { path: 'camera', component: CameraComponent },
   { path: 'results', component: ResultsComponent },
-  { path: 'history', component: ResultsComponent },
+  { path: 'history', component: HistoryComponent },
   { path: '**', redirectTo: '' }
 ];
