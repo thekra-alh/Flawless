@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
   templateUrl: './personal-info.html',
   styleUrl: './personal-info.css'
 })
-export class PersonalInfo {
+export class PersonalInfoComponent {
   saved = false;
 
   save() {
