@@ -5,6 +5,7 @@ import { SurveyComponent } from './pages/survey/survey';
 import { CameraComponent } from './pages/camera/camera';
 import { ResultsComponent } from './pages/results/results';
 import { HistoryComponent } from './pages/history/history';
+import { ProfileComponent } from './pages/profile/profile';
 
 export const routes: Routes = [
   { path: '', component: LandingComponent },
