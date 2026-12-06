@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
   templateUrl: './notifications.html',
   styleUrl: './notifications.css'
 })
-export class Notifications {
+export class NotificationsComponent {
 
   settings = [
     { title: 'Scan Reminders', desc: 'Remind me to scan my skin weekly', on: true },
