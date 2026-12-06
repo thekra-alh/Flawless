@@ -9,7 +9,7 @@ import { SkinDataService } from '../../services/skin-data';
   templateUrl: './privacy.html',
   styleUrl: './privacy.css'
 })
-export class Privacy {
+export class PrivacyComponent {
 
   constructor(public data: SkinDataService) {}
 
