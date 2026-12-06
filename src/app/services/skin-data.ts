@@ -1,10 +1,19 @@
 import { Injectable } from '@angular/core';
 
+export interface AiResult {
+  acneDetected: boolean;
+  acneLevel: string;
+  acneSeverityLevel: number;
+  confidence: number;
+}
+
 export interface ScanRecord {
   date: string;
   skinType: string;
   score: number;
   photo: string | null;
+  acneLevel?: string;
+  acneDetected?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +24,7 @@ export class SkinDataService {
 
   answers: (number | null)[] = [null, null, null, null, null];
   photo: string | null = null;
+  aiResult: AiResult | null = null;
 
   history: ScanRecord[] = [];
 
@@ -69,12 +79,18 @@ export class SkinDataService {
     this.photo = dataUrl;
   }
 
+  saveAiResult(result: AiResult | null) {
+    this.aiResult = result;
+  }
+
   saveScan() {
     this.history.unshift({
       date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       skinType: this.skinType,
       score: this.score,
-      photo: this.photo
+      photo: this.photo,
+      acneLevel: this.aiResult?.acneLevel,
+      acneDetected: this.aiResult?.acneDetected
     });
     if (this.history.length > 10) this.history = this.history.slice(0, 10);
     this.save();
@@ -136,8 +152,7 @@ export class SkinDataService {
       { title: 'Vitamin C Serum', text: 'Use each morning to brighten uneven tone.' },
       { title: 'Daily SPF 50+', text: 'Essential to prevent new dark spots.' }
     ];
-    if (i === 2) return [
-      { title: 'Retinol', text: 'Start 2 nights a week and build up slowly.' },
+    if (i === 2) return [{ title: 'Retinol', text: 'Start 2 nights a week and build up slowly.' },
       { title: 'Daily SPF 50+', text: 'The most effective anti-aging step.' }
     ];
     return [

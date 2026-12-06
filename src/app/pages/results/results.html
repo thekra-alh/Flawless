@@ -16,6 +16,15 @@
             <span class="skin-tag">{{ data.skinType }}</span>
           </div>
         </div>
+
+        <!— AI Acne Result —>
+        <div class="ai-result" *ngIf="data.aiResult">
+          <span class="ai-badge" [class.acne-detected]="data.aiResult.acneDetected" [class.acne-clear]="!data.aiResult.acneDetected">
+            {{ data.aiResult.acneDetected ? '⚠️' : '✅' }}
+            {{ data.aiResult.acneLevel }}
+          </span>
+          <span class="ai-conf">{{ (data.aiResult.confidence * 100).toFixed(0) }}% confidence</span>
+        </div>
         
         <h2 class="section-title">Your Skin Analysis</h2>
         

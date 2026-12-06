@@ -15,13 +15,27 @@
 
 <p class="error" *ngIf="error">{{ error }}</p>
 
-<button class="shutter" *ngIf="!streaming" (click)="start()">📷</button>
-<button class="shutter" *ngIf="streaming" (click)="capture()">📸</button>
+<div *ngIf="analyzing" class="analyzing-overlay">
+  <div class="analyzing-box">
+    <div class="spinner"></div>
+    <p>Analyzing your skin…</p>
+  </div>
+</div>
 
-<div class="tips">
+<button class="shutter" *ngIf="!streaming && !analyzing" (click)="start()">📷</button>
+<button class="shutter" *ngIf="streaming && !analyzing" (click)="capture()">📸</button>
+
+<div class="tips" *ngIf="!analyzing">
   <span class="tip">☀️ Good light</span>
   <span class="tip">😐 Neutral</span>
   <span class="tip">📏 Distance</span>
+</div>
+
+<div class="upload-row" *ngIf="!streaming && !analyzing">
+  <label class="upload-btn">
+    🖼️ Upload from Gallery
+    <input type="file" accept="image/*" (change)="onFileSelected($event)" hidden>
+  </label>
 </div>
 </div>
 </div>
