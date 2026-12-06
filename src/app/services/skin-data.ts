@@ -97,12 +97,24 @@ export class SkinDataService {
   }
 
   get skinType(): string {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      if (lvl === 0) return 'Clear Skin';
+      if (lvl === 1) return 'Mild Acne';
+      if (lvl === 2) return 'Moderate Acne';
+      return 'Severe Acne';
+    }
     const types = ['Oily Skin', 'Dry Skin', 'Combination Skin', 'Normal Skin'];
     const i = this.answers[0];
     return i === null ? 'Combination Skin' : types[i];
   }
 
   get score(): number {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      const scores = [92, 74, 55, 35];
+      return scores[lvl] ?? 70;
+    }
     let s = 90;
     if (this.answers[1] === 0) s -= 15;
     if (this.answers[1] === 1) s -= 8;
@@ -113,19 +125,47 @@ export class SkinDataService {
   }
 
   get hydration(): string {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      if (lvl === 0) return 'Well Hydrated';
+      if (lvl === 1) return 'Balanced';
+      if (lvl === 2) return 'Needs Moisture';
+      return 'Dehydrated';
+    }
     return this.answers[0] === 1 || this.answers[2] === 3 ? 'Needs Moisture' : 'Balanced';
   }
 
   get inflammation(): string {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      if (lvl === 0) return 'None';
+      if (lvl === 1) return 'Low';
+      if (lvl === 2) return 'Moderate';
+      return 'High';
+    }
     if (this.answers[2] === 0) return 'Moderate';
     return this.answers[1] === 0 ? 'Elevated' : 'Low';
   }
 
   get radiance(): string {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      if (lvl === 0) return 'Glowing';
+      if (lvl === 1) return 'Even';
+      if (lvl === 2) return 'Dull Areas';
+      return 'Uneven';
+    }
     return this.answers[2] === 1 ? 'Dull Areas' : 'Even';
   }
 
   get barrier(): string {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      if (lvl === 0) return 'Intact';
+      if (lvl === 1) return 'Intact';
+      if (lvl === 2) return 'Weakened';
+      return 'Compromised';
+    }
     return this.answers[1] === 0 ? 'Compromised' : 'Intact';
   }
 
@@ -143,6 +183,25 @@ export class SkinDataService {
   }
 
   get tips(): { title: string; text: string }[] {
+    if (this.aiResult) {
+      const lvl = this.aiResult.acneSeverityLevel;
+      if (lvl === 0) return [
+        { title: 'Keep It Up', text: 'Maintain your routine with a gentle cleanser and SPF.' },
+        { title: 'Daily SPF 50+', text: 'Protect your clear skin every morning.' }
+      ];
+      if (lvl === 1) return [
+        { title: 'Salicylic Acid', text: 'Use a 2% BHA cleanser to keep pores clear.' },
+        { title: 'Daily SPF 50+', text: 'Protect every morning, rain or shine.' }
+      ];
+      if (lvl === 2) return [
+        { title: 'Niacinamide Serum', text: 'Apply 5–10% daily to reduce inflammation.' },
+        { title: 'Benzoyl Peroxide', text: 'Use spot treatment at night on active breakouts.' }
+      ];
+      return [
+        { title: 'Consult a Dermatologist', text: 'Severe acne benefits from professional treatment.' },
+        { title: 'Avoid Touching Face', text: 'Reduces bacteria spread and inflammation.' }
+      ];
+    }
     const i = this.answers[2];
     if (i === 0) return [
       { title: 'Niacinamide Serum', text: 'Apply 5–10% daily to regulate sebum.' },
@@ -152,7 +211,8 @@ export class SkinDataService {
       { title: 'Vitamin C Serum', text: 'Use each morning to brighten uneven tone.' },
       { title: 'Daily SPF 50+', text: 'Essential to prevent new dark spots.' }
     ];
-    if (i === 2) return [{ title: 'Retinol', text: 'Start 2 nights a week and build up slowly.' },
+    if (i === 2) return [
+      { title: 'Retinol', text: 'Start 2 nights a week and build up slowly.' },
       { title: 'Daily SPF 50+', text: 'The most effective anti-aging step.' }
     ];
     return [
