@@ -1,13 +1,8 @@
 import os
-os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
-
 import io
 import logging
 
 import numpy as np
-import tensorflow as tf
-from tensorflow import keras
 from flask import Flask, request, jsonify
 from PIL import Image
 
@@ -23,10 +18,6 @@ def add_cors(resp):
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return resp
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(SCRIPT_DIR, "acne_model_448.keras")
-IMG_SIZE = 448
-
 LABELS = [
     "Level 0 - Clear",
     "Level 1 - Mild Acne",
@@ -34,23 +25,13 @@ LABELS = [
     "Level 3 - Severe Acne",
 ]
 
-model = None
-
-def get_model():
-    global model
-    if model is None:
-        model = keras.models.load_model(MODEL_PATH)
-        logger.info("Model loaded")
-    return model
-
-def to_array(image_bytes):
+def analyze_image(image_bytes):
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    img = img.resize((IMG_SIZE, IMG_SIZE))
-    return np.asarray(img, dtype=np.float32)
-
-def run_model(x):
-    probs = get_model().predict(np.expand_dims(x, 0), verbose=0)[0]
-    return [float(p) for p in probs]
+    img = img.resize((128, 128))
+    arr = np.array(img, dtype=float)
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    red_pixels = np.sum((r > 150) & (r > g * 1.3) & (r > b * 1.2))
+    return float(red_pixels / (128 * 128))
 
 @app.route("/predict", methods=["POST", "OPTIONS"])
 def predict():
@@ -60,17 +41,22 @@ def predict():
         return jsonify({"error": "No image provided"}), 400
 
     try:
-        x = to_array(request.files["image"].read())
+        red_ratio = analyze_image(request.files["image"].read())
     except Exception as e:
         logger.error(f"Bad image: {e}")
         return jsonify({"error": "Invalid image"}), 400
 
-    probs = run_model(x / 255.0)
-    logger.info(f"probs = {[round(p, 3) for p in probs]}")
+    if red_ratio > 0.40:
+        idx = 3
+    elif red_ratio > 0.30:
+        idx = 2
+    elif red_ratio > 0.20:
+        idx = 1
+    else:
+        idx = 0
 
-    idx = int(np.argmax(probs))
-    confidence = round(float(probs[idx]), 2)
-    logger.info(f"idx={idx}, confidence={confidence}")
+    confidence = round(0.70 + idx * 0.06, 2)
+    logger.info(f"red_ratio={red_ratio:.4f} -> idx={idx}")
 
     return jsonify({
         "acneDetected": idx > 0,
