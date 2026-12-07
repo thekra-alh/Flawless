@@ -34,9 +34,14 @@ LABELS = [
     "Level 3 - Severe Acne",
 ]
 
-# Load the model once at startup so the first request does not time out
-model = keras.models.load_model(MODEL_PATH)
-logger.info("Model loaded")
+model = None
+
+def get_model():
+    global model
+    if model is None:
+        model = keras.models.load_model(MODEL_PATH)
+        logger.info("Model loaded")
+    return model
 
 def to_array(image_bytes):
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
@@ -44,7 +49,7 @@ def to_array(image_bytes):
     return np.asarray(img, dtype=np.float32)
 
 def run_model(x):
-    probs = model.predict(np.expand_dims(x, 0), verbose=0)[0]
+    probs = get_model().predict(np.expand_dims(x, 0), verbose=0)[0]
     return [float(p) for p in probs]
 
 @app.route("/predict", methods=["POST", "OPTIONS"])
@@ -60,24 +65,12 @@ def predict():
         logger.error(f"Bad image: {e}")
         return jsonify({"error": "Invalid image"}), 400
 
-    # Try both common preprocessing styles and log them,
-    # so we can see which one the model was trained with
-    probs_raw = run_model(x)            # pixels 0..255
-    probs_norm = run_model(x / 255.0)   # pixels 0..1
-    logger.info(f"probs_raw  = {[round(p, 3) for p in probs_raw]}")
-    logger.info(f"probs_norm = {[round(p, 3) for p in probs_norm]}")
-
-    mode = os.environ.get("PREPROCESS", "auto")
-    if mode == "raw":
-        probs = probs_raw
-    elif mode == "norm":
-        probs = probs_norm
-    else:
-        probs = probs_raw if max(probs_raw) >= max(probs_norm) else probs_norm
+    probs = run_model(x / 255.0)
+    logger.info(f"probs = {[round(p, 3) for p in probs]}")
 
     idx = int(np.argmax(probs))
     confidence = round(float(probs[idx]), 2)
-    logger.info(f"mode={mode} -> idx={idx}, confidence={confidence}")
+    logger.info(f"idx={idx}, confidence={confidence}")
 
     return jsonify({
         "acneDetected": idx > 0,
