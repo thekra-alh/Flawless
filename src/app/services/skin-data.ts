@@ -83,37 +83,18 @@ export class SkinDataService {
     this.aiResult = result;
   }
 
-  saveScan() {
-    this.history.unshift({
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      skinType: this.skinType,
-      score: this.score,
-      photo: this.photo,
-      acneLevel: this.aiResult?.acneLevel,
-      acneDetected: this.aiResult?.acneDetected
-    });
-    if (this.history.length > 10) this.history = this.history.slice(0, 10);
-    this.save();
-  }
-
+  // Skin type and indicators come from the survey (as in the report)
   get skinType(): string {
-    if (this.aiResult) {
-      const lvl = this.aiResult.acneSeverityLevel;
-      if (lvl === 0) return 'Clear Skin';
-      if (lvl === 1) return 'Mild Acne';
-      if (lvl === 2) return 'Moderate Acne';
-      return 'Severe Acne';
-    }
-    const types = ['Oily Skin', 'Dry Skin', 'Combination Skin', 'Normal Skin'];
+    const types = [‘Oily Skin’, ‘Dry Skin’, ‘Combination Skin’, ‘Normal Skin’];
     const i = this.answers[0];
-    return i === null ? 'Combination Skin' : types[i];
+    return i === null ? ‘Combination Skin’ : types[i];
   }
 
+  // Score comes from the AI acne severity (fallback: survey)
   get score(): number {
     if (this.aiResult) {
-      const lvl = this.aiResult.acneSeverityLevel;
-      const scores = [92, 74, 55, 35];
-      return scores[lvl] ?? 70;
+      const scores = [85, 68, 50, 32];
+      return scores[this.aiResult.acneSeverityLevel] ?? 70;
     }
     let s = 90;
     if (this.answers[1] === 0) s -= 15;
@@ -125,50 +106,21 @@ export class SkinDataService {
   }
 
   get hydration(): string {
-    if (this.aiResult) {
-      const lvl = this.aiResult.acneSeverityLevel;
-      if (lvl === 0) return 'Well Hydrated';
-      if (lvl === 1) return 'Balanced';
-      if (lvl === 2) return 'Needs Moisture';
-      return 'Dehydrated';
-    }
-    return this.answers[0] === 1 || this.answers[2] === 3 ? 'Needs Moisture' : 'Balanced';
+    return this.answers[0] === 1 || this.answers[2] === 3 ? ‘Needs Moisture’ : ‘Balanced’;
   }
 
   get inflammation(): string {
-    if (this.aiResult) {
-      const lvl = this.aiResult.acneSeverityLevel;
-      if (lvl === 0) return 'None';
-      if (lvl === 1) return 'Low';
-      if (lvl === 2) return 'Moderate';
-      return 'High';
-    }
-    if (this.answers[2] === 0) return 'Moderate';
-    return this.answers[1] === 0 ? 'Elevated' : 'Low';
+    if (this.answers[2] === 0) return ‘Moderate’;
+    return this.answers[1] === 0 ? ‘Elevated’ : ‘Low’;
   }
 
   get radiance(): string {
-    if (this.aiResult) {
-      const lvl = this.aiResult.acneSeverityLevel;
-      if (lvl === 0) return 'Glowing';
-      if (lvl === 1) return 'Even';
-      if (lvl === 2) return 'Dull Areas';
-      return 'Uneven';
-    }
-    return this.answers[2] === 1 ? 'Dull Areas' : 'Even';
+    return this.answers[2] === 1 ? ‘Dull Areas’ : ‘Even’;
   }
 
   get barrier(): string {
-    if (this.aiResult) {
-      const lvl = this.aiResult.acneSeverityLevel;
-      if (lvl === 0) return 'Intact';
-      if (lvl === 1) return 'Intact';
-      if (lvl === 2) return 'Weakened';
-      return 'Compromised';
-    }
-    return this.answers[1] === 0 ? 'Compromised' : 'Intact';
+    return this.answers[1] === 0 ? ‘Compromised’ : ‘Intact’;
   }
-
   get scanCount(): number {
     return this.history.length;
   }
