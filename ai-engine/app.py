@@ -14,7 +14,12 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-
+@app.after_request
+def add_cors(resp):
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    return resp
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(SCRIPT_DIR, "acne_model_448.keras")
 IMG_SIZE = 448
@@ -77,15 +82,14 @@ def predict():
     except Exception as e:
         logger.error(f"Model error: {e}")
 
-    if red_ratio > 0.05 or (redness > 6 and r_std > 12):
+    if red_ratio > 0.40:
         redness_idx = 3
-    elif red_ratio > 0.03 or (redness > 3 and r_std > 10):
+    elif red_ratio > 0.30:
         redness_idx = 2
-    elif red_ratio > 0.01 or redness > 1.5:
+    elif red_ratio > 0.20:
         redness_idx = 1
     else:
         redness_idx = 0
-
     logger.info(f"Redness-based idx={redness_idx}, red_ratio={red_ratio:.4f}")
 
     if model_idx is not None and model_confidence > 0.6:
