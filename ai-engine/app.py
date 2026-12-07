@@ -30,10 +30,10 @@ PREPROCESS = os.environ.get("PREPROCESS", "raw")
 IMG_SIZE = int(os.environ.get("IMG_SIZE", "448"))
 
 LABELS = [
-    "Level 0 - Clear",
-    "Level 1 - Mild Acne",
-    "Level 2 - Moderate Acne",
-    "Level 3 - Severe Acne",
+    "Mild Acne",
+    "Moderate Acne",
+    "Severe Acne",
+    "Very Severe Acne",
 ]
 
 model = None
