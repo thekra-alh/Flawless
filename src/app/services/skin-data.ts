@@ -106,20 +106,20 @@ export class SkinDataService {
   }
 
   get hydration(): string {
-    return this.answers[0] === 1 || this.answers[2] === 3 ? ‘Needs Moisture’ : ‘Balanced’;
+    return this.answers[0] === 1 || this.answers[2] === 3 ? 'Needs Moisture' : 'Balanced';
   }
 
   get inflammation(): string {
-    if (this.answers[2] === 0) return ‘Moderate’;
-    return this.answers[1] === 0 ? ‘Elevated’ : ‘Low’;
+    if (this.answers[2] === 0) return 'Moderate';
+    return this.answers[1] === 0 ? 'Elevated' : 'Low';
   }
 
   get radiance(): string {
-    return this.answers[2] === 1 ? ‘Dull Areas’ : ‘Even’;
+    return this.answers[2] === 1 ? 'Dull Areas' : 'Even';
   }
 
   get barrier(): string {
-    return this.answers[1] === 0 ? ‘Compromised’ : ‘Intact’;
+    return this.answers[1] === 0 ? 'Compromised' : 'Intact';
   }
   get scanCount(): number {
     return this.history.length;
@@ -138,7 +138,7 @@ export class SkinDataService {
     if (this.aiResult) {
       const lvl = this.aiResult.acneSeverityLevel;
       if (lvl === 0) return [
-        { title: 'Keep It Up', text: 'Maintain your routine with a gentle cleanser and SPF.' },
+       { title: 'Gentle Cleanser', text: 'Wash twice daily with a mild, non-comedogenic cleanser.' },
         { title: 'Daily SPF 50+', text: 'Protect your clear skin every morning.' }
       ];
       if (lvl === 1) return [
