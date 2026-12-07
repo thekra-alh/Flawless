@@ -2,24 +2,27 @@ import os
 os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 
+import io
+import logging
+
 import numpy as np
 import tensorflow as tf
 from tensorflow import keras
 from flask import Flask, request, jsonify
 from PIL import Image
-import io
-import logging
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+
 @app.after_request
 def add_cors(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
     resp.headers["Access-Control-Allow-Headers"] = "*"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return resp
+
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(SCRIPT_DIR, "acne_model_448.keras")
 IMG_SIZE = 448
@@ -31,85 +34,56 @@ LABELS = [
     "Level 3 - Severe Acne",
 ]
 
-model = None
+# Load the model once at startup so the first request does not time out
+model = keras.models.load_model(MODEL_PATH)
+logger.info("Model loaded")
 
-def load_model():
-    global model
-    if model is None:
-        model = keras.models.load_model(MODEL_PATH)
-    return model
+def to_array(image_bytes):
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    img = img.resize((IMG_SIZE, IMG_SIZE))
+    return np.asarray(img, dtype=np.float32)
 
-def analyze_image_features(image_bytes):
-    img = Image.open(io.BytesIO(image_bytes)).convert('RGB')
-    img_small = img.resize((128, 128))
-    arr = np.array(img_small, dtype=float)
-    r, g, b = arr[:,:,0], arr[:,:,1], arr[:,:,2]
-    
-    redness = float(np.mean(r) - np.mean(g))
-    brightness = float(np.mean(arr))
-    r_std = float(np.std(r))
-    
-    red_pixels = np.sum((r > 150) & (r > g * 1.3) & (r > b * 1.2))
-    red_ratio = red_pixels / (128 * 128)
-    
-    logger.info(f"Image features: redness={redness:.2f}, r_std={r_std:.2f}, brightness={brightness:.2f}, red_ratio={red_ratio:.4f}")
-    
-    return redness, brightness, r_std, red_ratio
+def run_model(x):
+    probs = model.predict(np.expand_dims(x, 0), verbose=0)[0]
+    return [float(p) for p in probs]
 
-def preprocess(image_bytes):
-    img = tf.image.decode_image(image_bytes, channels=3, expand_animations=False)
-    img = tf.image.resize(img, (IMG_SIZE, IMG_SIZE))
-    return tf.expand_dims(img, axis=0)
-
-@app.route("/predict", methods=["POST"])
+@app.route("/predict", methods=["POST", "OPTIONS"])
 def predict():
+    if request.method == "OPTIONS":
+        return ("", 204)
     if "image" not in request.files:
         return jsonify({"error": "No image provided"}), 400
-    file = request.files["image"]
-    image_bytes = file.read()
-
-    redness, brightness, r_std, red_ratio = analyze_image_features(image_bytes)
-
-    model_idx = None
-    model_confidence = 0
 
     try:
-        m = load_model()
-        probs = m.predict(preprocess(image_bytes), verbose=0)[0]
-        model_idx = int(np.argmax(probs))
-        model_confidence = float(probs[model_idx])
-        logger.info(f"Model prediction: idx={model_idx}, confidence={model_confidence:.3f}, all_probs={[f'{p:.3f}' for p in probs]}")
+        x = to_array(request.files["image"].read())
     except Exception as e:
-        logger.error(f"Model error: {e}")
+        logger.error(f"Bad image: {e}")
+        return jsonify({"error": "Invalid image"}), 400
 
-    if red_ratio > 0.40:
-        redness_idx = 3
-    elif red_ratio > 0.30:
-        redness_idx = 2
-    elif red_ratio > 0.20:
-        redness_idx = 1
+    # Try both common preprocessing styles and log them,
+    # so we can see which one the model was trained with
+    probs_raw = run_model(x)            # pixels 0..255
+    probs_norm = run_model(x / 255.0)   # pixels 0..1
+    logger.info(f"probs_raw  = {[round(p, 3) for p in probs_raw]}")
+    logger.info(f"probs_norm = {[round(p, 3) for p in probs_norm]}")
+
+    mode = os.environ.get("PREPROCESS", "auto")
+    if mode == "raw":
+        probs = probs_raw
+    elif mode == "norm":
+        probs = probs_norm
     else:
-        redness_idx = 0
-    logger.info(f"Redness-based idx={redness_idx}, red_ratio={red_ratio:.4f}")
+        probs = probs_raw if max(probs_raw) >= max(probs_norm) else probs_norm
 
-    if model_idx is not None and model_confidence > 0.6:
-        idx = max(model_idx, redness_idx)
-        confidence = model_confidence
-    elif model_idx is not None and model_confidence > 0.35:
-        idx = max(model_idx, redness_idx)
-        confidence = 0.65
-    else:
-        idx = redness_idx
-        confidence = 0.6 + (red_ratio * 2)
+    idx = int(np.argmax(probs))
+    confidence = round(float(probs[idx]), 2)
+    logger.info(f"mode={mode} -> idx={idx}, confidence={confidence}")
 
-    logger.info(f"Final decision: idx={idx}, confidence={confidence:.3f}")
-
-    acne_detected = idx > 0
     return jsonify({
-        "acneDetected": acne_detected,
+        "acneDetected": idx > 0,
         "acneLevel": LABELS[idx],
         "acneSeverityLevel": idx,
-        "confidence": min(confidence, 0.99)
+        "confidence": confidence,
     })
 
 @app.route("/health", methods=["GET"])
