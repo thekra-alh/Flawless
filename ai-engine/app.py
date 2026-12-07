@@ -83,7 +83,7 @@ def predict():
     confidence = round(float(probs[idx]), 2)
 
     return jsonify({
-        "acneDetected": idx > 0,
+        "acneDetected": True,
         "acneLevel": LABELS[idx],
         "acneSeverityLevel": idx,
         "confidence": confidence,
