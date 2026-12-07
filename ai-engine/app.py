@@ -23,10 +23,11 @@ def add_cors(resp):
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(SCRIPT_DIR, "acne_model_448.keras")
-IMG_SIZE = 448
 
-# "norm" = pixels 0..1, "raw" = pixels 0..255
-PREPROCESS = os.environ.get("PREPROCESS", "norm")
+# Settings you can change from Render > Environment (no code edit needed)
+# PREPROCESS: "tf" = pixels -1..1 (MobileNetV2), "norm" = 0..1, "raw" = 0..255
+PREPROCESS = os.environ.get("PREPROCESS", "tf")
+IMG_SIZE = int(os.environ.get("IMG_SIZE", "224"))
 
 LABELS = [
     "Level 0 - Clear",
@@ -38,23 +39,23 @@ LABELS = [
 model = None
 
 def get_model():
-    # Load TensorFlow inside the worker (not at startup), otherwise it hangs
+    # Load TensorFlow inside the worker, otherwise it hangs
     global model
     if model is None:
         from tensorflow import keras
         model = keras.models.load_model(MODEL_PATH)
-        model.predict(np.zeros((1, IMG_SIZE, IMG_SIZE, 3), dtype=np.float32), verbose=0)
-        logger.info(f"Model loaded and warmed up (PREPROCESS={PREPROCESS})")
+        logger.info(f"Model input shape = {model.input_shape}")
+        logger.info(f"Model loaded (PREPROCESS={PREPROCESS}, IMG_SIZE={IMG_SIZE})")
     return model
 
 def to_array(image_bytes):
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img = img.resize((IMG_SIZE, IMG_SIZE))
     x = np.asarray(img, dtype=np.float32)
-    if PREPROCESS == "norm":
-        x = x / 255.0
-    elif PREPROCESS == "tf":
+    if PREPROCESS == "tf":
         x = x / 127.5 - 1.0
+    elif PREPROCESS == "norm":
+        x = x / 255.0
     return x
 
 @app.route("/predict", methods=["POST", "OPTIONS"])
@@ -70,7 +71,12 @@ def predict():
         logger.error(f"Bad image: {e}")
         return jsonify({"error": "Invalid image"}), 400
 
-    probs = get_model().predict(np.expand_dims(x, 0), verbose=0)[0]
+    try:
+        probs = get_model().predict(np.expand_dims(x, 0), verbose=0)[0]
+    except Exception as e:
+        logger.error(f"Model error: {e}")
+        return jsonify({"error": "Model failed"}), 500
+
     logger.info(f"probs = {[round(float(p), 3) for p in probs]}")
 
     idx = int(np.argmax(probs))
@@ -85,8 +91,9 @@ def predict():
 
 @app.route("/health", methods=["GET"])
 def health():
-    get_model()  # opening /health loads the model, so the first scan is fast
-    return jsonify({"status": "ok", "model": "ready"})
+    m = get_model()
+    return jsonify({"status": "ok", "model": "ready", "input_shape": str(m.input_shape),
+                    "preprocess": PREPROCESS, "img_size": IMG_SIZE})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
