@@ -27,7 +27,7 @@ MODEL_PATH = os.path.join(SCRIPT_DIR, "acne_model_448.keras")
 # Settings you can change from Render > Environment (no code edit needed)
 # PREPROCESS: "tf" = pixels -1..1 (MobileNetV2), "norm" = 0..1, "raw" = 0..255
 PREPROCESS = os.environ.get("PREPROCESS", "tf")
-IMG_SIZE = int(os.environ.get("IMG_SIZE", "224"))
+IMG_SIZE = int(os.environ.get("IMG_SIZE", "448"))
 
 LABELS = [
     "Level 0 - Clear",
