@@ -53,6 +53,8 @@ def to_array(image_bytes):
     x = np.asarray(img, dtype=np.float32)
     if PREPROCESS == "norm":
         x = x / 255.0
+    elif PREPROCESS == "tf":
+        x = x / 127.5 - 1.0
     return x
 
 @app.route("/predict", methods=["POST", "OPTIONS"])
