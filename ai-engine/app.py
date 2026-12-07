@@ -6,8 +6,6 @@ import io
 import logging
 
 import numpy as np
-import tensorflow as tf
-from tensorflow import keras
 from flask import Flask, request, jsonify
 from PIL import Image
 
@@ -37,10 +35,17 @@ LABELS = [
     "Level 3 - Severe Acne",
 ]
 
-# Load and warm up the model once at startup, so requests are fast
-model = keras.models.load_model(MODEL_PATH)
-model.predict(np.zeros((1, IMG_SIZE, IMG_SIZE, 3), dtype=np.float32), verbose=0)
-logger.info(f"Model loaded and warmed up (PREPROCESS={PREPROCESS})")
+model = None
+
+def get_model():
+    # Load TensorFlow inside the worker (not at startup), otherwise it hangs
+    global model
+    if model is None:
+        from tensorflow import keras
+        model = keras.models.load_model(MODEL_PATH)
+        model.predict(np.zeros((1, IMG_SIZE, IMG_SIZE, 3), dtype=np.float32), verbose=0)
+        logger.info(f"Model loaded and warmed up (PREPROCESS={PREPROCESS})")
+    return model
 
 def to_array(image_bytes):
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
@@ -63,7 +68,7 @@ def predict():
         logger.error(f"Bad image: {e}")
         return jsonify({"error": "Invalid image"}), 400
 
-    probs = model.predict(np.expand_dims(x, 0), verbose=0)[0]
+    probs = get_model().predict(np.expand_dims(x, 0), verbose=0)[0]
     logger.info(f"probs = {[round(float(p), 3) for p in probs]}")
 
     idx = int(np.argmax(probs))
@@ -78,7 +83,8 @@ def predict():
 
 @app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok"})
+    get_model()  # opening /health loads the model, so the first scan is fast
+    return jsonify({"status": "ok", "model": "ready"})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
